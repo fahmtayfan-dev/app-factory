@@ -23,6 +23,7 @@ import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -241,6 +242,21 @@ public class MainActivity extends Activity {
                     log.setText(soFar.substring(0, n) + (soFar.length() > n ? "..." : ""));
                     status.setText("بيستقبل " + soFar.length() + " حرف");
                 }));
+                if (res.cut) {
+                    final String tail0 = res.text.substring(Math.max(0, res.text.length() - 300));
+                    a.status = "failed";
+                    a.error = "الرد اتقطع (MAX_TOKENS) عند " + res.text.length() + " حرف، فمش هحاول أقراه.\n"
+                            + "آخر 300 حرف:\n" + tail0;
+                    store.save(a);
+                    ui(() -> {
+                        status.setTextColor(RED);
+                        status.setText("الرد اتقطع من الموديل (MAX_TOKENS)");
+                        log.setText(tail0);
+                        add(ghost("انسخ آخر الرد", v -> copy(tail0)));
+                        add(ghost("رجوع", v -> showApp(id)));
+                    });
+                    return;
+                }
                 JSONObject o = null;
                 Exception first = null;
                 try {
@@ -278,10 +294,12 @@ public class MainActivity extends Activity {
                 a.status = "failed";
                 a.error = msg(e);
                 store.save(a);
+                final String tail = a.error.length() > 300 ? a.error.substring(a.error.length() - 300) : a.error;
                 ui(() -> {
                     status.setTextColor(RED);
                     status.setText(hintFor(msg(e)));
                     log.setText(msg(e));
+                    add(ghost("انسخ الخطأ", v -> copy(tail)));
                     add(ghost("رجوع", v -> showApp(id)));
                 });
             }
@@ -309,17 +327,12 @@ public class MainActivity extends Activity {
     }
 
     JSONObject parseJson(String text) throws Exception {
-        String t = text.trim();
-        int fence = t.indexOf("```");
-        if (fence >= 0) {
-            int nl = t.indexOf('\n', fence);
-            int end = t.lastIndexOf("```");
-            if (nl > 0 && end > nl) t = t.substring(nl + 1, end).trim();
-        }
-        int s = t.indexOf('{');
-        int e = t.lastIndexOf('}');
-        if (s < 0 || e <= s) throw new Exception("مش لاقي JSON في الرد:\n" + t.substring(0, Math.min(600, t.length())));
-        return new JSONObject(t.substring(s, e + 1));
+        int s = text.indexOf('{');
+        if (s < 0) throw new Exception("مفيش { في الرد. أول 200 حرف: " + text.substring(0, Math.min(200, text.length())));
+        JSONTokener tk = new JSONTokener(text.substring(s));
+        Object value = tk.nextValue();
+        if (!(value instanceof JSONObject)) throw new Exception("الرد مش JSON object (طلع " + (value == null ? "null" : value.getClass().getSimpleName()) + ")");
+        return (JSONObject) value;
     }
 
     void setStatus(String text, int color) {
