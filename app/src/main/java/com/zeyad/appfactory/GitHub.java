@@ -63,10 +63,17 @@ public class GitHub {
     }
 
     public static void putFile(String token, String full, String path, String content) throws Exception {
-        JSONObject body = new JSONObject();
-        body.put("message", "Add " + path);
-        body.put("content", Base64.encodeToString(content.getBytes("UTF-8"), Base64.NO_WRAP));
         String url = API + "/repos/" + full + "/contents/" + path.replace(" ", "%20");
+        String sha = null;
+        try {
+            JSONObject cur = new JSONObject(call("GET", url, token, null));
+            sha = cur.optString("sha", null);
+        } catch (Exception ignored) {
+        }
+        JSONObject body = new JSONObject();
+        body.put("message", (sha == null ? "Add " : "Update ") + path);
+        body.put("content", Base64.encodeToString(content.getBytes("UTF-8"), Base64.NO_WRAP));
+        if (sha != null && !sha.isEmpty()) body.put("sha", sha);
         call("PUT", url, token, body.toString());
     }
 
