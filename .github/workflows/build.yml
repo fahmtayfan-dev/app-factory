@@ -28,8 +28,10 @@ jobs:
       - run: ./gradlew assembleDebug --no-daemon
       - name: Diagnose apk cert
         run: |
-          ls -l app/build/outputs/apk/debug/
-          $ANDROID_HOME/build-tools/*/apksigner verify --print-certs app/build/outputs/apk/debug/*.apk | head -8 || true
+          env | grep -i android || true
+          ls -l $HOME/.android/ || true
+          keytool -list -keystore $HOME/.android/debug.keystore -storepass android | grep SHA-256 || true
+          java -jar $ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar verify --print-certs app/build/outputs/apk/debug/app-debug.apk | head -6 || true
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
