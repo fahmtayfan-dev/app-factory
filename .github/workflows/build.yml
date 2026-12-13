@@ -25,7 +25,8 @@ jobs:
           ls -l $HOME/.android/debug.keystore
           keytool -list -keystore $HOME/.android/debug.keystore -storepass android | tail -4
       - run: gradle wrapper --gradle-version 8.9
-      - run: ./gradlew assembleDebug --no-daemon
+      - run: cp $HOME/.android/debug.keystore ci-debug.keystore
+      - run: ./gradlew assembleDebug --no-daemon -Pandroid.injected.signing.store.file=$PWD/ci-debug.keystore -Pandroid.injected.signing.store.password=android -Pandroid.injected.signing.key.alias=androiddebugkey -Pandroid.injected.signing.key.password=android
       - name: Diagnose apk cert
         run: |
           env | grep -i android || true
