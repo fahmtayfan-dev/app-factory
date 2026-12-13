@@ -23,6 +23,7 @@ public class Store {
 
     public static class App {
         public String id = UUID.randomUUID().toString().substring(0, 8);
+        public long createdAt = System.currentTimeMillis();
         public String name = "";
         public String idea = "";
         public String details = "";
@@ -68,7 +69,7 @@ public class Store {
 
         public JSONObject json() throws Exception {
             JSONObject o = new JSONObject();
-            o.put("id", id); o.put("name", name); o.put("idea", idea); o.put("details", details);
+            o.put("id", id); o.put("createdAt", createdAt); o.put("name", name); o.put("idea", idea); o.put("details", details);
             o.put("platform", platform); o.put("style", style); o.put("lang", lang);
             o.put("spec", spec); o.put("files", files); o.put("repo", repo); o.put("repoUrl", repoUrl);
             o.put("buildNo", buildNo); o.put("status", status); o.put("runId", runId);
@@ -79,7 +80,7 @@ public class Store {
 
         public static App from(JSONObject o) {
             App a = new App();
-            a.id = o.optString("id", a.id); a.name = o.optString("name"); a.idea = o.optString("idea");
+            a.id = o.optString("id", a.id); a.createdAt = o.optLong("createdAt"); a.name = o.optString("name"); a.idea = o.optString("idea");
             a.details = o.optString("details"); a.platform = o.optString("platform", "android");
             a.style = o.optString("style", "dark minimal"); a.lang = o.optString("lang", "English");
             a.spec = o.optString("spec"); a.files = o.optString("files", "[]");
