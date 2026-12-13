@@ -414,7 +414,10 @@ public class MainActivity extends Activity {
             toast(cur.repoOverride.isEmpty() ? "هيعمل ريبو جديد" : "هيرفع على " + cur.repoOverride);
         }));
 
-        add(stepCard(2, "نزّل الـAPK", a.apkPath.isEmpty() ? "بعد ما البناء ينجح بينزّل الـAPK من Actions" : a.apkPath,
+        add(stepCard(2, "نزّل الـAPK",
+                a.apkPath.isEmpty()
+                        ? "بعد ما البناء ينجح بينزّل الـAPK من Actions. لو حدّثت تطبيق مولّد قبل كده، ممكن تحتاج تشيل النسخة القديمة الأول لأن كل بناء بياخد توقيع مختلف."
+                        : a.apkPath,
                 !a.apkPath.isEmpty(), "نزّل الـAPK", v -> downloadApk(id)));
         if (!a.apkPath.isEmpty()) add(ghost("تثبيت الـAPK", v -> installApk(a.apkPath)));
 
