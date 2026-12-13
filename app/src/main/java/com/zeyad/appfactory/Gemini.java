@@ -17,6 +17,12 @@ public class Gemini {
 
     public interface Stream { void onText(String soFar); }
 
+    public static class Res {
+        public String text = "";
+        public boolean cut = false;
+        public String finish = "";
+    }
+
     static String readAll(InputStream in) throws Exception {
         if (in == null) return "";
         BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
@@ -56,7 +62,7 @@ public class Gemini {
         return out;
     }
 
-    public static String generate(String key, String model, String prompt, Stream cb) throws Exception {
+    public static Res generate(String key, String model, String prompt, Stream cb) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(
                 BASE + "models/" + model + ":streamGenerateContent?alt=sse").openConnection();
         c.setRequestMethod("POST");
@@ -76,7 +82,8 @@ public class Gemini {
         body.put("contents", contents);
         JSONObject gen = new JSONObject();
         gen.put("temperature", 0.7);
-        gen.put("maxOutputTokens", 32768);
+        gen.put("maxOutputTokens", 65536);
+        gen.put("responseMimeType", "application/json");
         body.put("generationConfig", gen);
 
         OutputStream os = c.getOutputStream();
@@ -87,6 +94,7 @@ public class Gemini {
         if (code >= 400) fail(c, readAll(c.getErrorStream()));
 
         StringBuilder all = new StringBuilder();
+        String finish = "";
         BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
         String line;
         boolean cut = false;
@@ -101,19 +109,24 @@ public class Gemini {
                 JSONObject cand = cands.getJSONObject(0);
                 String fr = cand.optString("finishReason", "");
                 if ("MAX_TOKENS".equals(fr)) cut = true;
+                if (!fr.isEmpty()) finish = fr;
                 JSONObject content = cand.optJSONObject("content");
                 if (content == null) continue;
                 JSONArray ps = content.optJSONArray("parts");
                 if (ps == null) continue;
                 for (int i = 0; i < ps.length(); i++) {
-                    String t = ps.getJSONObject(i).optString("text", "");
+                    JSONObject part = ps.getJSONObject(i);
+                    if (part.optBoolean("thought", false)) continue;
+                    String t = part.optString("text", "");
                     if (!t.isEmpty()) { all.append(t); if (cb != null) cb.onText(all.toString()); }
                 }
             } catch (Exception ignored) { }
         }
-        String text = all.toString();
-        if (text.trim().isEmpty()) throw new Exception("رد فاضي من الموديل (" + model + ")");
-        if (cut) text = text + "\n\n[[CUT]]";
-        return text;
+        Res out = new Res();
+        out.text = all.toString();
+        out.cut = cut;
+        out.finish = finish;
+        if (out.text.trim().isEmpty()) throw new Exception("رد فاضي من الموديل (" + model + ") finishReason=" + finish);
+        return out;
     }
 }
