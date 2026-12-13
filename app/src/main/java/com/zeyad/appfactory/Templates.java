@@ -10,7 +10,6 @@ public class Templates {
         "name: build\n" +
         "on:\n" +
         "  push:\n" +
-        "    branches: [ main, master ]\n" +
         "  workflow_dispatch:\n" +
         "jobs:\n" +
         "  build:\n" +
