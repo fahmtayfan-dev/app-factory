@@ -34,8 +34,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 public class MainActivity extends Activity {
-    static final int BG = 0xFF0B0B0B, CARD = 0xFF17171A, CARD2 = 0xFF232327;
-    static final int YEL = 0xFFFFC400, TXT = 0xFFFFFFFF, MUT = 0xFF9E9E9E, RED = 0xFFFF5252, GREEN = 0xFF00C853;
+    static final int BG = 0xFF0B0B0B, CARD = 0xFF1C1C1F, CARD2 = 0xFF26262A;
+    static final int YEL = 0xFFFFC400, TXT = 0xFFFFFFFF, MUT = 0xFF9E9E9E, RED = 0xFFFF6B6B, GREEN = 0xFF4ADE80;
     static final String VERSION = "1.1.1 (32)";
 
     final ExecutorService pool = Executors.newSingleThreadExecutor();
@@ -44,6 +44,8 @@ public class MainActivity extends Activity {
     LinearLayout root;
     TextView statusView;
     TextView statusDetail;
+    ScrollView scroll;
+    LinearLayout bottomBar;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -52,11 +54,26 @@ public class MainActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        root.setPadding(dp(16), dp(26), dp(16), dp(30));
-        ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(BG);
-        sv.addView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        setContentView(sv);
+        root.setPadding(dp(16), dp(26), dp(16), dp(24));
+        scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(0, 0, 0, dp(96));
+        scroll.addView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.VERTICAL);
+        bottomBar.setBackgroundColor(BG);
+        bottomBar.setPadding(dp(16), dp(10), dp(16), dp(18));
+        bottomBar.setVisibility(View.GONE);
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.setBackgroundColor(BG);
+        frame.addView(scroll, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        android.widget.FrameLayout.LayoutParams blp = new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.gravity = Gravity.BOTTOM;
+        frame.addView(bottomBar, blp);
+        setContentView(frame);
         if (Secrets.get(this, "gemini") == null) {
             showSettings();
             toast("حط مفتاح Gemini الأول عشان تقدر تولّد");
@@ -149,7 +166,9 @@ public class MainActivity extends Activity {
         return s;
     }
 
-    void clear() { root.removeAllViews(); }
+    void clear() { root.removeAllViews(); if (bottomBar != null) { bottomBar.removeAllViews(); bottomBar.setVisibility(View.GONE); } }
+
+    void addBottom(View v) { if (bottomBar != null) { bottomBar.addView(v); bottomBar.setVisibility(View.VISIBLE); } }
     void add(View v) { root.addView(v); }
     void gap(int h) {
         View v = new View(this);
@@ -161,25 +180,42 @@ public class MainActivity extends Activity {
 
     void showHome() {
         clear();
-        add(tv("مصنع التطبيقات", 26, TXT, true));
+        add(tv("تطبيقاتي", 26, TXT, true));
         add(tv("اكتب فكرة، والمصنع يطلّعلك مشروع كامل وAPK", 13, MUT, false));
-        gap(10);
-        add(btn("+ تطبيق جديد", v -> showNewApp()));
+        gap(6);
         List<Store.App> apps = store.apps();
         if (apps.isEmpty()) {
-            gap(8);
-            add(tv("مفيش تطبيقات لسه. دوس «+ تطبيق جديد» واكتب فكرتك.", 14, MUT, false));
+            gap(10);
+            LinearLayout empty = card();
+            empty.addView(tv("مفيش تطبيقات لسه", 16, TXT, true));
+            empty.addView(tv("دوس «+ تطبيق جديد» واكتب فكرتك، والمصنع يبنيها.", 13, MUT, false));
+            add(empty);
         }
         for (final Store.App a : apps) {
             LinearLayout c = card();
-            c.addView(tv(a.name.isEmpty() ? "تطبيق بدون اسم" : a.name, 17, TXT, true));
-            c.addView(tv("بناء " + a.buildNo, 13, MUT, false));
-            c.addView(tv("● " + a.statusLabel(), 12, a.statusColor(), true));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            col.addView(tv(a.name.isEmpty() ? "تطبيق بدون اسم" : a.name, 17, TXT, true));
+            col.addView(tv("بناء " + a.buildNo + "  •  " + dateOf(a), 12, MUT, false));
+            row.addView(col);
+            TextView chip = tv(a.statusLabel(), 11, a.statusColor(), true);
+            chip.setBackground(round(0xFF2A2A2E, 10));
+            chip.setPadding(dp(10), dp(5), dp(10), dp(5));
+            row.addView(chip);
+            c.addView(row);
             c.setOnClickListener(v -> showApp(a.id));
             add(c);
         }
-        gap(14);
+        addBottom(btn("+ تطبيق جديد", v -> showNewApp()));
         add(ghost("الإعدادات", v -> showSettings()));
+    }
+
+    String dateOf(Store.App a) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy/MM/dd", java.util.Locale.US);
+        return f.format(new java.util.Date(a.createdAt == 0 ? System.currentTimeMillis() : a.createdAt));
     }
 
     void showNewApp() {
@@ -202,7 +238,7 @@ public class MainActivity extends Activity {
         final Spinner lang = spinner(new String[]{"English", "العربية"});
         add(lang);
         gap(10);
-        add(btn("توليد", v -> {
+        add(btn("ولّد وابني", v -> {
             String i = idea.getText().toString().trim();
             if (i.length() < 5) { toast("اكتب فكرة أطول شوية"); return; }
             Store.App a = new Store.App();
@@ -289,7 +325,15 @@ public class MainActivity extends Activity {
                 a.status = "generated";
                 a.error = res.cut ? "الرد اتقطع (MAX_TOKENS). جرّب فكرة أقصر." : "";
                 store.save(a);
-                ui(() -> showApp(id));
+                ui(() -> {
+                    showApp(id);
+                    if (Secrets.get(this, "github") != null) {
+                        toast("المشروع اتولد. بيبدأ الرفع والبناء...");
+                        pushAndBuild(id);
+                    } else {
+                        toast("المشروع اتولد. حط توكن GitHub في الإعدادات عشان يتبني.");
+                    }
+                });
             } catch (Exception e) {
                 a.status = "failed";
                 a.error = msg(e);
@@ -419,7 +463,12 @@ public class MainActivity extends Activity {
                         ? "بعد ما البناء ينجح بينزّل الـAPK من Actions. لو حدّثت تطبيق مولّد قبل كده، ممكن تحتاج تشيل النسخة القديمة الأول لأن كل بناء بياخد توقيع مختلف."
                         : a.apkPath,
                 !a.apkPath.isEmpty(), "نزّل الـAPK", v -> downloadApk(id)));
-        if (!a.apkPath.isEmpty()) add(ghost("تثبيت الـAPK", v -> installApk(a.apkPath)));
+        if (!a.apkPath.isEmpty()) {
+            add(btn("ثبّت التطبيق", v -> installApk(a.apkPath)));
+            addBottom(btn("ثبّت التطبيق", v -> installApk(a.apkPath)));
+        } else {
+            addBottom(ghost("رجوع", v -> showHome()));
+        }
 
         LinearLayout s3 = card();
         s3.addView(tv("3) احفظ اللينك", 16, TXT, true));
