@@ -178,38 +178,130 @@ public class MainActivity extends Activity {
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
     void ui(Runnable r) { handler.post(r); }
 
+    TextView title(String text) {
+        TextView t = tv(text, 24, TXT, true);
+        t.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(22));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    Button pill(String text, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(16);
+        b.setTextColor(0xFF111111);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setBackground(round(YEL, 40));
+        b.setOnClickListener(l);
+        b.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        return b;
+    }
+
+    TextView chip(String text, int color) {
+        TextView t = tv(text, 12, color, true);
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x00000000);
+        d.setStroke(2, color);
+        d.setCornerRadius(dp(22));
+        t.setBackground(d);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(16), dp(8), dp(16), dp(8));
+        return t;
+    }
+
+    TextView label(String text) {
+        TextView t = tv(text, 13, MUT, false);
+        t.setGravity(Gravity.END);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(18), 0, dp(8));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    EditText box(String hint, int minLines) {
+        EditText e = input(hint, false);
+        e.setMinLines(minLines);
+        e.setGravity(Gravity.TOP | Gravity.END);
+        e.setBackground(round(CARD, 16));
+        e.setPadding(dp(16), dp(14), dp(16), dp(14));
+        return e;
+    }
+
+    LinearLayout bigCard() {
+        LinearLayout c = card();
+        c.setBackground(round(CARD, 24));
+        c.setPadding(dp(20), dp(22), dp(20), dp(22));
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
+        lp.setMargins(0, 0, 0, dp(22));
+        return c;
+    }
+
+    LinearLayout rowLtr() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        return row;
+    }
+
+    void addRight(LinearLayout col, TextView t, int weight) {
+        t.setGravity(Gravity.END);
+        if (weight > 0) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(14), 0, 0, 0);
+            t.setLayoutParams(lp);
+        }
+        col.addView(t);
+    }
+
+    LinearLayout rightColumn(String title, String sub) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(14), 0, 0, 0);
+        col.setLayoutParams(lp);
+        TextView t1 = tv(title, 18, TXT, true);
+        t1.setGravity(Gravity.END);
+        col.addView(t1);
+        if (sub != null && !sub.isEmpty()) {
+            TextView t2 = tv(sub, 12, MUT, false);
+            t2.setGravity(Gravity.END);
+            col.addView(t2);
+        }
+        return col;
+    }
+
     void showHome() {
         clear();
-        add(tv("تطبيقاتي", 26, TXT, true));
-        add(tv("اكتب فكرة، والمصنع يطلّعلك مشروع كامل وAPK", 13, MUT, false));
-        gap(6);
+        add(title("مصنع التطبيقات"));
         List<Store.App> apps = store.apps();
         if (apps.isEmpty()) {
-            gap(10);
-            LinearLayout empty = card();
-            empty.addView(tv("مفيش تطبيقات لسه", 16, TXT, true));
-            empty.addView(tv("دوس «+ تطبيق جديد» واكتب فكرتك، والمصنع يبنيها.", 13, MUT, false));
+            LinearLayout empty = bigCard();
+            TextView e1 = tv("مفيش تطبيقات لسه", 17, TXT, true);
+            e1.setGravity(Gravity.END);
+            empty.addView(e1);
+            TextView e2 = tv("دوس «+ تطبيق جديد» واكتب فكرتك، والمصنع يبنيها.", 13, MUT, false);
+            e2.setGravity(Gravity.END);
+            empty.addView(e2);
             add(empty);
         }
         for (final Store.App a : apps) {
-            LinearLayout c = card();
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout col = new LinearLayout(this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            col.addView(tv(a.name.isEmpty() ? "تطبيق بدون اسم" : a.name, 17, TXT, true));
-            col.addView(tv("بناء " + a.buildNo + "  •  " + dateOf(a), 12, MUT, false));
-            row.addView(col);
-            TextView chip = tv(a.statusLabel(), 11, a.statusColor(), true);
-            chip.setBackground(round(0xFF2A2A2E, 10));
-            chip.setPadding(dp(10), dp(5), dp(10), dp(5));
-            row.addView(chip);
+            LinearLayout c = bigCard();
+            LinearLayout row = rowLtr();
+            row.addView(chip(a.statusLabel(), a.statusColor()));
+            row.addView(rightColumn(a.name.isEmpty() ? "تطبيق بدون اسم" : a.name,
+                    "بيلد " + a.buildNo + " · " + dateOf(a)));
             c.addView(row);
             c.setOnClickListener(v -> showApp(a.id));
             add(c);
         }
-        addBottom(btn("+ تطبيق جديد", v -> showNewApp()));
+        addBottom(pill("+ تطبيق جديد", v -> showNewApp()));
+        gap(6);
         add(ghost("الإعدادات", v -> showSettings()));
     }
 
@@ -218,43 +310,44 @@ public class MainActivity extends Activity {
         return f.format(new java.util.Date(a.createdAt == 0 ? System.currentTimeMillis() : a.createdAt));
     }
 
+
+
     void showNewApp() {
         clear();
-        add(tv("تطبيق جديد", 22, TXT, true));
-        final EditText idea = input("اكتب فكرة التطبيق", false);
-        idea.setMinLines(3);
-        idea.setGravity(android.view.Gravity.TOP);
-        final EditText details = input("تفاصيل إضافية (اختياري)", false);
-        details.setMinLines(2);
+        add(title("تطبيق جديد"));
+        add(label("الفكرة"));
+        final EditText idea = box("لعبة إكس أو", 2);
         add(idea);
+        add(label("التفاصيل"));
+        final EditText details = box("تفاصيل إضافية (اختياري)", 4);
         add(details);
-        add(tv("نوع التطبيق", 13, MUT, false));
+        add(label("الشكل"));
+        final EditText style = box("غامق وبسيط", 1);
+        style.setText("غامق وبسيط");
+        add(style);
+        add(label("المنصة"));
         final Spinner platform = spinner(new String[]{"تطبيق أندرويد", "تطبيق ويب"});
         add(platform);
-        add(tv("الستايل", 13, MUT, false));
-        final Spinner style = spinner(new String[]{"dark minimal", "colorful", "glass", "retro", "neumorph"});
-        add(style);
-        add(tv("لغة واجهة التطبيق اللي هيتولّد", 13, MUT, false));
+        add(label("لغة واجهة التطبيق"));
         final Spinner lang = spinner(new String[]{"English", "العربية"});
         add(lang);
-        gap(10);
-        add(btn("ولّد وابني", v -> {
+
+        addBottom(pill("ولّد وابني", v -> {
             String i = idea.getText().toString().trim();
-            if (i.length() < 5) { toast("اكتب فكرة أطول شوية"); return; }
+            if (i.length() < 3) { toast("اكتب فكرة أطول شوية"); return; }
             Store.App a = new Store.App();
             a.name = i.length() > 40 ? i.substring(0, 40) : i;
             a.idea = i;
             a.details = details.getText().toString().trim();
+            a.style = style.getText().toString().trim().isEmpty() ? "dark minimal" : style.getText().toString().trim();
             a.platform = platform.getSelectedItemPosition() == 0 ? "android" : "web";
-            a.style = (String) style.getSelectedItem();
             a.lang = (String) lang.getSelectedItem();
             a.status = "generating";
             store.save(a);
             showGenerating(a.id);
         }));
-        gap(6);
-        add(ghost("رجوع", v -> showHome()));
     }
+
 
     void showGenerating(final String id) {
         clear();
@@ -425,54 +518,54 @@ public class MainActivity extends Activity {
         clear();
         final Store.App a = store.app(id);
         if (a == null) { showHome(); return; }
-        add(tv(a.name, 22, TXT, true));
-        add(tv("بناء " + a.buildNo, 13, MUT, false));
-        add(tv("● " + a.statusLabel(), 13, a.statusColor(), true));
+        add(title(a.name));
 
-        LinearLayout st = card();
-        st.addView(tv("الحالة", 12, MUT, false));
-        statusView = tv("دوس «ارفع وابن» عشان يبدأ.", 15, TXT, true);
-        st.addView(statusView);
-        statusDetail = tv("", 12, MUT, false);
-        statusDetail.setTextIsSelectable(true);
-        st.addView(statusDetail);
+        LinearLayout st = bigCard();
+        GradientDrawable sd = new GradientDrawable();
+        sd.setColor(0xFF121214);
+        sd.setStroke(2, YEL);
+        sd.setCornerRadius(dp(20));
+        st.setBackground(sd);
+        TextView st1 = tv("الحالة: " + stateText(a), 16, YEL, true);
+        st1.setGravity(Gravity.END);
+        st.addView(st1);
+        TextView st2 = tv(stateSub(a), 12, MUT, false);
+        st2.setGravity(Gravity.END);
+        st.addView(st2);
+        statusView = st1;
+        statusDetail = st2;
         add(st);
 
-        if (!a.spec.isEmpty()) {
-            LinearLayout c = card();
-            c.addView(tv("الوصف", 12, MUT, false));
-            c.addView(tv(a.spec, 13, TXT, false));
-            add(c);
-        }
-
-        add(stepCard(1, "ارفع وابن", a.repo.isEmpty() ? "بيرفع المشروع على GitHub ويشغّل Actions" : a.repo,
-                !a.repo.isEmpty(), a.repo.isEmpty() ? "ارفع وابن" : "ارفع تاني", v -> pushAndBuild(id)));
-
-        final EditText existing = input("ريبو موجود عندك (owner/name) - اختياري", false);
+        LinearLayout s1 = bigCard();
+        LinearLayout r1 = rowLtr();
+        r1.addView(chip(a.repo.isEmpty() ? "مستني" : "خلص ✓", a.repo.isEmpty() ? MUT : GREEN));
+        r1.addView(rightColumn("1. الرفع والبناء", a.repo.isEmpty() ? "لسه مترفعش" : a.repo));
+        s1.addView(r1);
+        s1.addView(ghost("ارفع وابن", v -> pushAndBuild(id)));
+        final EditText existing = box("ريبو موجود عندك (owner/name) - اختياري", 1);
         existing.setText(a.repoOverride);
-        add(existing);
-        add(ghost("استخدم الريبو ده", v -> {
+        s1.addView(existing);
+        s1.addView(ghost("استخدم الريبو ده", v -> {
             Store.App cur = store.app(id);
             cur.repoOverride = existing.getText().toString().trim();
             store.save(cur);
             toast(cur.repoOverride.isEmpty() ? "هيعمل ريبو جديد" : "هيرفع على " + cur.repoOverride);
         }));
+        add(s1);
 
-        add(stepCard(2, "نزّل الـAPK",
-                a.apkPath.isEmpty()
-                        ? "بعد ما البناء ينجح بينزّل الـAPK من Actions. لو حدّثت تطبيق مولّد قبل كده، ممكن تحتاج تشيل النسخة القديمة الأول لأن كل بناء بياخد توقيع مختلف."
-                        : a.apkPath,
-                !a.apkPath.isEmpty(), "نزّل الـAPK", v -> downloadApk(id)));
-        if (!a.apkPath.isEmpty()) {
-            add(btn("ثبّت التطبيق", v -> installApk(a.apkPath)));
-            addBottom(btn("ثبّت التطبيق", v -> installApk(a.apkPath)));
-        } else {
-            addBottom(ghost("رجوع", v -> showHome()));
-        }
+        LinearLayout s2 = bigCard();
+        LinearLayout r2 = rowLtr();
+        r2.addView(chip(a.apkPath.isEmpty() ? "مستني" : "خلص ✓", a.apkPath.isEmpty() ? MUT : GREEN));
+        r2.addView(rightColumn("2. تنزيل الـAPK", a.apkPath.isEmpty() ? "app-debug.apk" : "app-debug.apk محفوظ"));
+        s2.addView(r2);
+        s2.addView(ghost("نزّل الـAPK", v -> downloadApk(id)));
+        add(s2);
 
-        LinearLayout s3 = card();
-        s3.addView(tv("3) احفظ اللينك", 16, TXT, true));
-        s3.addView(tv(a.runUrl.isEmpty() ? "لسه مفيش لينك بناء." : a.runUrl, 12, MUT, false));
+        LinearLayout s3 = bigCard();
+        LinearLayout r3 = rowLtr();
+        r3.addView(chip(a.runUrl.isEmpty() ? "مستني" : "خلص ✓", a.runUrl.isEmpty() ? MUT : GREEN));
+        r3.addView(rightColumn("3. حفظ اللينك", a.runUrl.isEmpty() ? "رابط الريبو" : a.runUrl));
+        s3.addView(r3);
         s3.addView(ghost("انسخ لينك البناء", v -> {
             if (a.runUrl.isEmpty()) { toast("مفيش لينك لسه"); return; }
             copy(a.runUrl);
@@ -481,25 +574,50 @@ public class MainActivity extends Activity {
         s3.addView(ghost("تحديث الحالة", v -> refreshRun(id)));
         add(s3);
 
-        LinearLayout lb = card();
-        lb.addView(tv("آخر بناء", 16, TXT, true));
-        lb.addView(tv("GitHub Actions" + (a.runNumber > 0 ? " #" + a.runNumber : " — لسه"), 13, a.statusColor(), true));
-        lb.addView(tv("الحالة: " + a.statusLabel(), 12, MUT, false));
-        add(lb);
-
         add(ghost("الكود", v -> showCode(id)));
+
         if (!a.error.isEmpty()) {
-            LinearLayout e = card();
-            e.addView(tv("آخر خطأ", 13, RED, true));
-            TextView errText = tv(a.error, 12, MUT, false);
-            errText.setTextIsSelectable(true);
-            e.addView(errText);
+            LinearLayout e = bigCard();
+            TextView eh = tv("آخر خطأ", 14, RED, true);
+            eh.setGravity(Gravity.END);
+            e.addView(eh);
+            TextView et = tv(a.error, 12, MUT, false);
+            et.setGravity(Gravity.END);
+            et.setTextIsSelectable(true);
+            e.addView(et);
             e.addView(ghost("انسخ الخطأ", v -> copy(a.error)));
             add(e);
         }
-        gap(8);
-        add(ghost("رجوع", v -> showHome()));
+
+        if (!a.apkPath.isEmpty()) {
+            addBottom(pill("ثبّت التطبيق", v -> installApk(a.apkPath)));
+        } else {
+            addBottom(pill("تحديث الحالة", v -> refreshRun(id)));
+        }
     }
+
+    String stateText(Store.App a) {
+        switch (a.status) {
+            case "ready": return "الـAPK جاهز";
+            case "building": return "بيتبني على GitHub";
+            case "pushing": return "بيرفع على GitHub";
+            case "generating": return "بيولّد المشروع";
+            case "failed": return "فشل";
+            case "generated": return "المشروع جاهز للنشر";
+            default: return "مسودة";
+        }
+    }
+
+    String stateSub(Store.App a) {
+        int files = 0;
+        try { files = new JSONArray(a.files).length(); } catch (Exception ignored) { }
+        StringBuilder sb = new StringBuilder();
+        sb.append(files).append(" ملفات");
+        if (a.runNumber > 0) sb.append(" · Actions #").append(a.runNumber);
+        if (!a.repo.isEmpty()) sb.append(" · ").append(a.repo);
+        return sb.toString();
+    }
+
 
 
     void showCode(final String id) {
