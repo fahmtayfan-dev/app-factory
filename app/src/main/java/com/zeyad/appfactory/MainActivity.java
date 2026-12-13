@@ -3,11 +3,13 @@ package com.zeyad.appfactory;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -33,12 +35,13 @@ import java.util.zip.ZipInputStream;
 public class MainActivity extends Activity {
     static final int BG = 0xFF0B0B0B, CARD = 0xFF17171A, CARD2 = 0xFF232327;
     static final int YEL = 0xFFFFC400, TXT = 0xFFFFFFFF, MUT = 0xFF9E9E9E, RED = 0xFFFF5252, GREEN = 0xFF00C853;
-    static final String VERSION = "1.0.2 (29)";
+    static final String VERSION = "1.0.3 (30)";
 
     final ExecutorService pool = Executors.newSingleThreadExecutor();
     final Handler handler = new Handler(Looper.getMainLooper());
     Store store;
     LinearLayout root;
+    TextView statusView;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -62,6 +65,13 @@ public class MainActivity extends Activity {
 
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 
+    GradientDrawable round(int color, int radiusDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radiusDp));
+        return d;
+    }
+
     TextView tv(String s, int size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s);
@@ -78,7 +88,8 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(15);
         b.setTextColor(0xFF111111);
-        b.setBackgroundColor(YEL);
+        b.setBackground(round(YEL, 14));
+        b.setPadding(dp(10), dp(12), dp(10), dp(12));
         b.setOnClickListener(l);
         return b;
     }
@@ -89,7 +100,8 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(14);
         b.setTextColor(YEL);
-        b.setBackgroundColor(CARD2);
+        b.setBackground(round(CARD2, 14));
+        b.setPadding(dp(10), dp(10), dp(10), dp(10));
         b.setOnClickListener(l);
         return b;
     }
@@ -97,8 +109,8 @@ public class MainActivity extends Activity {
     LinearLayout card() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackgroundColor(CARD);
-        int p = dp(14);
+        l.setBackground(round(CARD, 16));
+        int p = dp(16);
         l.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -113,8 +125,8 @@ public class MainActivity extends Activity {
         e.setTextColor(TXT);
         e.setHintTextColor(MUT);
         e.setTextSize(15);
-        e.setBackgroundColor(CARD2);
-        e.setPadding(dp(12), dp(10), dp(12), dp(10));
+        e.setBackground(round(0xFF1F1F23, 12));
+        e.setPadding(dp(14), dp(12), dp(14), dp(12));
         if (password) e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -127,7 +139,7 @@ public class MainActivity extends Activity {
         Spinner s = new Spinner(this);
         ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, items);
         s.setAdapter(ad);
-        s.setBackgroundColor(CARD2);
+        s.setBackground(round(0xFF1F1F23, 12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, dp(6), 0, dp(6));
@@ -234,7 +246,7 @@ public class MainActivity extends Activity {
                 a.spec = o.optString("spec", "");
                 JSONArray files = o.optJSONArray("files");
                 if (files == null || files.length() == 0) throw new Exception("الموديل رجّع ملفات فاضية");
-                a.files = files.toString();
+                a.files = Templates.applyTo(files, "android".equals(a.platform)).toString();
                 a.status = "generated";
                 a.error = cut ? "الرد اتقطع (MAX_TOKENS). جرّب فكرة أقصر أو موديل أكبر." : "";
                 store.save(a);
@@ -287,12 +299,56 @@ public class MainActivity extends Activity {
         return new JSONObject(t.substring(s, e + 1));
     }
 
+    void setStatus(String text, int color) {
+        ui(() -> {
+            if (statusView != null) {
+                statusView.setTextColor(color);
+                statusView.setText(text);
+            }
+        });
+    }
+
+    LinearLayout stepCard(int n, String title, String sub, boolean done, String buttonText, View.OnClickListener l) {
+        LinearLayout c = card();
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        TextView num = tv(String.valueOf(n), 14, 0xFF111111, true);
+        num.setGravity(Gravity.CENTER);
+        num.setBackground(round(done ? GREEN : YEL, 13));
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(dp(26), dp(26));
+        np.setMargins(0, 0, dp(10), 0);
+        num.setLayoutParams(np);
+        head.addView(num);
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.addView(tv(title, 16, TXT, true));
+        texts.addView(tv(sub, 12, MUT, false));
+        head.addView(texts);
+        c.addView(head);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bp.setMargins(0, dp(10), 0, 0);
+        Button b = btn(buttonText, l);
+        b.setLayoutParams(bp);
+        c.addView(b);
+        c.addView(tv(done ? "✓ تم" : "لسه", 12, done ? GREEN : MUT, true));
+        return c;
+    }
+
     void showApp(final String id) {
         clear();
         final Store.App a = store.app(id);
         if (a == null) { showHome(); return; }
         add(tv(a.name, 22, TXT, true));
-        add(tv("بناء " + a.buildNo + "  •  " + a.statusLabel(), 13, a.statusColor(), true));
+        add(tv("بناء " + a.buildNo, 13, MUT, false));
+        add(tv("● " + a.statusLabel(), 13, a.statusColor(), true));
+
+        LinearLayout st = card();
+        st.addView(tv("الحالة", 12, MUT, false));
+        statusView = tv("دوس «ارفع وابن» عشان يبدأ.", 14, TXT, false);
+        st.addView(statusView);
+        add(st);
+
         if (!a.spec.isEmpty()) {
             LinearLayout c = card();
             c.addView(tv("الوصف", 12, MUT, false));
@@ -300,30 +356,22 @@ public class MainActivity extends Activity {
             add(c);
         }
 
-        final TextView out = tv("", 12, MUT, false);
-        out.setTextIsSelectable(true);
+        add(stepCard(1, "ارفع وابن", a.repo.isEmpty() ? "بيرفع المشروع على GitHub ويشغّل Actions" : a.repo,
+                !a.repo.isEmpty(), a.repo.isEmpty() ? "ارفع وابن" : "ارفع تاني", v -> pushAndBuild(id)));
 
-        LinearLayout s1 = card();
-        s1.addView(tv("1) ارفع وابن" + (a.repo.isEmpty() ? "" : "   ✓ تم"), 16, TXT, true));
-        s1.addView(tv(a.repo.isEmpty() ? "بيرفع المشروع على GitHub ويشغّل Actions." : a.repo, 12, MUT, false));
         final EditText existing = input("ريبو موجود عندك (owner/name) - اختياري", false);
         existing.setText(a.repoOverride);
-        s1.addView(existing);
-        s1.addView(ghost("استخدم الريبو ده", v -> {
+        add(existing);
+        add(ghost("استخدم الريبو ده", v -> {
             Store.App cur = store.app(id);
             cur.repoOverride = existing.getText().toString().trim();
             store.save(cur);
             toast(cur.repoOverride.isEmpty() ? "هيعمل ريبو جديد" : "هيرفع على " + cur.repoOverride);
         }));
-        s1.addView(btn("ارفع وابن", v -> pushAndBuild(id, out)));
-        add(s1);
 
-        LinearLayout s2 = card();
-        s2.addView(tv("2) نزّل الـAPK" + (a.apkPath.isEmpty() ? "" : "   ✓ تم"), 16, TXT, true));
-        s2.addView(tv("بعد ما البناء ينجح، بينزّل الـAPK من Actions.", 12, MUT, false));
-        s2.addView(btn("نزّل الـAPK", v -> downloadApk(id, out)));
-        if (!a.apkPath.isEmpty()) s2.addView(btn("تثبيت", v -> installApk(a.apkPath)));
-        add(s2);
+        add(stepCard(2, "نزّل الـAPK", a.apkPath.isEmpty() ? "بعد ما البناء ينجح بينزّل الـAPK من Actions" : a.apkPath,
+                !a.apkPath.isEmpty(), "نزّل الـAPK", v -> downloadApk(id)));
+        if (!a.apkPath.isEmpty()) add(ghost("تثبيت الـAPK", v -> installApk(a.apkPath)));
 
         LinearLayout s3 = card();
         s3.addView(tv("3) احفظ اللينك", 16, TXT, true));
@@ -333,26 +381,29 @@ public class MainActivity extends Activity {
             copy(a.runUrl);
         }));
         if (!a.runUrl.isEmpty()) s3.addView(ghost("افتح صفحة البناء", v -> openUrl(a.runUrl)));
+        s3.addView(ghost("تحديث الحالة", v -> refreshRun(id)));
         add(s3);
 
         LinearLayout lb = card();
         lb.addView(tv("آخر بناء", 16, TXT, true));
-        lb.addView(tv("GitHub Actions" + (a.runNumber > 0 ? " #" + a.runNumber : ""), 13, a.statusColor(), true));
+        lb.addView(tv("GitHub Actions" + (a.runNumber > 0 ? " #" + a.runNumber : " — لسه"), 13, a.statusColor(), true));
         lb.addView(tv("الحالة: " + a.statusLabel(), 12, MUT, false));
-        lb.addView(ghost("تحديث الحالة", v -> refreshRun(id, out)));
         add(lb);
 
         add(ghost("الكود", v -> showCode(id)));
         if (!a.error.isEmpty()) {
             LinearLayout e = card();
             e.addView(tv("آخر خطأ", 13, RED, true));
-            e.addView(tv(a.error, 12, MUT, false));
+            TextView errText = tv(a.error, 12, MUT, false);
+            errText.setTextIsSelectable(true);
+            e.addView(errText);
+            e.addView(ghost("انسخ الخطأ", v -> copy(a.error)));
             add(e);
         }
-        add(out);
         gap(8);
         add(ghost("رجوع", v -> showHome()));
     }
+
 
     void showCode(final String id) {
         clear();
@@ -394,66 +445,84 @@ public class MainActivity extends Activity {
         catch (Exception e) { toast("مش قادر أفتح اللينك"); }
     }
 
-    void pushAndBuild(final String id, final TextView out) {
+    void pushAndBuild(final String id) {
         final String token = Secrets.get(this, "github");
         if (token == null || token.isEmpty()) {
-            out.setTextColor(RED);
-            out.setText("مفيش توكن GitHub محفوظ. روح الإعدادات وحط التوكن.");
+            setStatus("مفيش توكن GitHub محفوظ. روح الإعدادات وحط التوكن.", RED);
             return;
         }
         final Store.App a = store.app(id);
         if (a == null) return;
-        out.setTextColor(MUT);
-        out.setText("بيبدأ الرفع...");
+        setStatus("ببدأ...", YEL);
         pool.submit(() -> {
             try {
                 String login = GitHub.login(token);
-                ui(() -> out.setText("متصل بجيتهاب: " + login));
-                String slug = slug(a.name);
-                String[] repo = null;
-                String lastErr = "";
+                setStatus("متصل بجيتهاب: " + login, YEL);
+                String full;
                 if (!a.repoOverride.isEmpty()) {
-                    String full0 = a.repoOverride;
-                    repo = new String[]{full0, "https://github.com/" + full0, "main"};
-                }
-                for (int attempt = 0; attempt < 3 && repo == null; attempt++) {
-                    String name = attempt == 0 ? slug : slug + "-" + (attempt + 1);
-                    try {
-                        repo = GitHub.createRepo(token, name, a.spec.isEmpty() ? "Generated by App Factory" : a.spec);
-                    } catch (Exception e) {
-                        lastErr = msg(e);
-                        if (!lastErr.contains("422")) throw e;
+                    full = a.repoOverride.trim();
+                    JSONObject r = GitHub.repo(token, full);
+                    a.repo = full;
+                    a.repoUrl = r.optString("html_url", "https://github.com/" + full);
+                } else {
+                    String slug = slug(a.name);
+                    String[] repo = null;
+                    String lastErr = "";
+                    for (int attempt = 0; attempt < 3 && repo == null; attempt++) {
+                        String name = attempt == 0 ? slug : slug + "-" + (attempt + 1);
+                        try {
+                            repo = GitHub.createRepo(token, name, a.spec.isEmpty() ? "Generated by App Factory" : a.spec);
+                        } catch (Exception e) {
+                            lastErr = msg(e);
+                            if (lastErr.contains("403")) {
+                                throw new Exception("مش مسموح للتوكن ينشئ ريبو.\n" + lastErr
+                                        + "\nالحل: توكن كلاسيكي بـrepo + workflow، أو حط اسم ريبو موجود في الخانة فوق.");
+                            }
+                            if (!lastErr.contains("422")) throw e;
+                        }
                     }
+                    if (repo == null) throw new Exception("اسم الريبو مستخدم أكتر من مرة.\n" + lastErr
+                            + "\nالحل: حط اسم ريبو موجود في الخانة فوق.");
+                    full = repo[0];
+                    a.repo = full;
+                    a.repoUrl = repo[1];
                 }
-                if (repo == null) throw new Exception(lastErr);
-                final String full = repo[0];
-                a.repo = full;
-                a.repoUrl = repo[1];
-                a.status = "pushing";
                 a.buildNo = a.buildNo + 1;
+                a.status = "pushing";
+                a.error = "";
                 store.save(a);
-                ui(() -> out.setText("الريبو: " + a.repoUrl));
+                setStatus("الريبو: " + a.repoUrl + "\nبيرفع الملفات...", YEL);
 
                 JSONArray files = new JSONArray(a.files);
-                for (int i = 0; i < files.length(); i++) {
+                int total = files.length();
+                for (int i = 0; i < total; i++) {
                     JSONObject f = files.optJSONObject(i);
                     if (f == null) continue;
                     final int n = i + 1;
-                    ui(() -> out.setText("بيرفع " + n + " من " + files.length()));
+                    setStatus("بيرفع " + n + " من " + total + "\n" + f.optString("path"), YEL);
                     GitHub.putFile(token, full, f.optString("path"), f.optString("content"));
+                }
+
+                setStatus("اترفع. بتأكد إن ملف الـworkflow وصل...", YEL);
+                JSONObject wf = GitHub.workflows(token, full);
+                if (wf.optInt("total_count") == 0) {
+                    a.status = "failed";
+                    a.error = "ملف .github/workflows/build.yml مش موجود في الريبو، فمش هتشتغل أي build.\n"
+                            + "السبب الغالب إن التوكن ناقصه صلاحية workflow.\n"
+                            + "توكن كلاسيكي: فعّل scope اسمه workflow. توكن fine-grained: Workflows = read/write.";
+                    store.save(a);
+                    ui(() -> { setStatus(a.error, RED); showApp(id); });
+                    return;
                 }
 
                 a.status = "building";
                 store.save(a);
-                ui(() -> out.setText("اترفع. مستني GitHub Actions..."));
-
-                JSONObject run = null;
                 for (int i = 0; i < 90; i++) {
                     Thread.sleep(10000);
-                    run = GitHub.latestRun(token, full);
+                    JSONObject run = GitHub.latestRun(token, full);
                     if (run == null) {
                         final int secs = (i + 1) * 10;
-                        ui(() -> out.setText("مفيش run لسه (" + secs + " ثانية). لو فضل كده: التوكن ناقصه Workflows permission."));
+                        setStatus("مفيش run لسه (" + secs + " ثانية).\nالـworkflow موجود، فاستنى شوية كمان.", YEL);
                         continue;
                     }
                     final long rid = run.optLong("id");
@@ -461,56 +530,51 @@ public class MainActivity extends Activity {
                     final String st = run.optString("status");
                     final String cc = run.optString("conclusion");
                     final String html = run.optString("html_url");
-                    a.runId = rid; a.runNumber = num; a.runUrl = html;
+                    a.runId = rid;
+                    a.runNumber = num;
+                    a.runUrl = html;
                     store.save(a);
-                    ui(() -> out.setText("Actions #" + num + " — " + st + (cc.isEmpty() ? "" : " / " + cc)));
+                    setStatus("Actions #" + num + " — " + st + (cc.isEmpty() ? "" : " / " + cc), "completed".equals(st) ? (cc.equals("success") ? GREEN : RED) : YEL);
                     if ("completed".equals(st)) {
                         if ("success".equals(cc)) {
                             a.status = "ready";
                             a.error = "";
                             store.save(a);
-                            ui(() -> {
-                                out.setTextColor(GREEN);
-                                out.setText("البناء نجح. دوس «نزّل الـAPK».");
-                                showApp(id);
-                            });
+                            ui(() -> { setStatus("البناء نجح. دوس «نزّل الـAPK».", GREEN); showApp(id); });
                         } else {
                             a.status = "failed";
                             String log = GitHub.jobLog(token, full, rid);
                             a.error = "البناء فشل (" + cc + ")\n" + log;
                             store.save(a);
-                            ui(() -> {
-                                out.setTextColor(RED);
-                                out.setText(a.error);
-                            });
+                            ui(() -> { setStatus("البناء فشل. شوف «آخر خطأ» تحت.", RED); showApp(id); });
                         }
                         return;
                     }
                 }
+                a.status = "failed";
                 a.error = "البناء خد أكتر من 15 دقيقة. افتح صفحة البناء وشوف.";
                 store.save(a);
-                ui(() -> out.setText(a.error));
+                ui(() -> { setStatus(a.error, RED); showApp(id); });
             } catch (Exception e) {
                 a.status = "failed";
                 a.error = msg(e);
                 store.save(a);
-                ui(() -> {
-                    out.setTextColor(RED);
-                    out.setText(hintFor(a.error) + "\n" + a.error);
-                });
+                ui(() -> { setStatus(hintFor(a.error) + "\n" + a.error, RED); showApp(id); });
             }
         });
     }
 
-    void refreshRun(final String id, final TextView out) {
+
+    void refreshRun(final String id) {
         final Store.App a = store.app(id);
-        if (a == null || a.repo.isEmpty()) { out.setText("ارفع المشروع الأول."); return; }
+        if (a == null || a.repo.isEmpty()) { setStatus("ارفع المشروع الأول.", RED); return; }
         final String token = Secrets.get(this, "github");
-        if (token == null) { out.setText("مفيش توكن."); return; }
+        if (token == null) { setStatus("مفيش توكن.", RED); return; }
+        setStatus("بحدث الحالة...", YEL);
         pool.submit(() -> {
             try {
                 JSONObject run = a.runId > 0 ? GitHub.run(token, a.repo, a.runId) : GitHub.latestRun(token, a.repo);
-                if (run == null) { ui(() -> out.setText("مفيش run لسه.")); return; }
+                if (run == null) { setStatus("مفيش run لسه.", YEL); return; }
                 a.runId = run.optLong("id");
                 a.runNumber = run.optInt("run_number");
                 a.runUrl = run.optString("html_url");
@@ -521,23 +585,23 @@ public class MainActivity extends Activity {
                 else a.status = "building";
                 store.save(a);
                 ui(() -> {
-                    out.setText("Actions #" + a.runNumber + " — " + st + (cc.isEmpty() ? "" : " / " + cc));
+                    setStatus("Actions #" + a.runNumber + " — " + st + (cc.isEmpty() ? "" : " / " + cc), a.statusColor());
                     showApp(id);
                 });
             } catch (Exception e) {
-                ui(() -> out.setText(msg(e)));
+                setStatus(hintFor(msg(e)) + "\n" + msg(e), RED);
             }
         });
     }
 
-    void downloadApk(final String id, final TextView out) {
+
+    void downloadApk(final String id) {
         final Store.App a = store.app(id);
         final String token = Secrets.get(this, "github");
-        if (a == null || a.repo.isEmpty()) { out.setText("ارفع المشروع الأول."); return; }
-        if (token == null) { out.setText("مفيش توكن."); return; }
-        if (a.runId == 0) { out.setText("لسه مفيش run. دوس «تحديث الحالة»."); return; }
-        out.setTextColor(MUT);
-        out.setText("بينزّل الـAPK...");
+        if (a == null || a.repo.isEmpty()) { setStatus("ارفع المشروع الأول.", RED); return; }
+        if (token == null) { setStatus("مفيش توكن.", RED); return; }
+        if (a.runId == 0) { setStatus("لسه مفيش run. دوس «تحديث الحالة».", YEL); return; }
+        setStatus("بينزّل الـAPK...", YEL);
         pool.submit(() -> {
             try {
                 JSONObject art = GitHub.artifact(token, a.repo, a.runId);
@@ -568,18 +632,15 @@ public class MainActivity extends Activity {
                 store.save(a);
                 final long size = apk.length();
                 ui(() -> {
-                    out.setTextColor(GREEN);
-                    out.setText("الـAPK نزل (" + (size / 1024) + " كيلوبايت). دوس «تثبيت».");
+                    setStatus("الـAPK نزل (" + (size / 1024) + " كيلوبايت). دوس «تثبيت الـAPK».", GREEN);
                     showApp(id);
                 });
             } catch (Exception e) {
-                ui(() -> {
-                    out.setTextColor(RED);
-                    out.setText(msg(e));
-                });
+                ui(() -> setStatus(hintFor(msg(e)) + "\n" + msg(e), RED));
             }
         });
     }
+
 
     void installApk(String path) {
         try {
@@ -705,7 +766,9 @@ public class MainActivity extends Activity {
         if (err.contains("403")) return "التوكن مش مسموح له بالعملية دي. لو المشكلة في إنشاء ريبو: حط اسم ريبو موجود في الخانة فوق، أو اعمل توكن كلاسيكي بصلاحيات repo + workflow.";
         if (err.contains("404")) return "الموديل أو الريبو مش موجود. جرّب تحديث الموديلات.";
         if (err.contains("429")) return "خلصت الحصة المجانية. استنى شوية.";
-        if (err.contains("422")) return "اسم الريبو مستخدم أو صلاحية ناقصة (Workflows write).";
+        if (err.contains("422")) return "جيتهاب رفض العملية. لو الرسالة فيها workflow: التوكن ناقصه صلاحية workflow (كلاسيكي: فعّل workflow، fine-grained: Workflows read/write). لو فيها name already exists: الاسم مستخدم، حط اسم ريبو موجود في الخانة.";
+        if (err.contains("409")) return "الملف اتغير في نفس اللحظة. جرّب تاني.";
+        if (err.contains("404")) return "الريبو أو الملف مش موجود. لو التوكن fine-grained متأكد إنه عامل access على الريبو ده.";
         if (err.toLowerCase().contains("unable to resolve host") || err.toLowerCase().contains("failed to connect"))
             return "مشكلة في النت.";
         return "اقرا نص الخطأ فوق بالظبط.";
