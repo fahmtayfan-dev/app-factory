@@ -70,6 +70,14 @@ public class GitHub {
         call("PUT", url, token, body.toString());
     }
 
+    public static JSONObject repo(String token, String full) throws Exception {
+        return new JSONObject(call("GET", API + "/repos/" + full, token, null));
+    }
+
+    public static JSONObject workflows(String token, String full) throws Exception {
+        return new JSONObject(call("GET", API + "/repos/" + full + "/actions/workflows", token, null));
+    }
+
     public static JSONObject latestRun(String token, String full) throws Exception {
         JSONObject o = new JSONObject(call("GET", API + "/repos/" + full + "/actions/runs?per_page=1", token, null));
         JSONArray arr = o.optJSONArray("workflow_runs");
