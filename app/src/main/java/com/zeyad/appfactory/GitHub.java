@@ -62,7 +62,8 @@ public class GitHub {
         return new String[]{o.optString("full_name"), o.optString("html_url"), o.optString("default_branch", "main")};
     }
 
-    public static void putFile(String token, String full, String path, String content) throws Exception {
+    /** Uploads one file and returns the commit sha it produced. */
+    public static String putFile(String token, String full, String path, String content) throws Exception {
         String url = API + "/repos/" + full + "/contents/" + path.replace(" ", "%20");
         String sha = null;
         try {
@@ -74,7 +75,8 @@ public class GitHub {
         body.put("message", (sha == null ? "Add " : "Update ") + path);
         body.put("content", Base64.encodeToString(content.getBytes("UTF-8"), Base64.NO_WRAP));
         if (sha != null && !sha.isEmpty()) body.put("sha", sha);
-        call("PUT", url, token, body.toString());
+        JSONObject res = new JSONObject(call("PUT", url, token, body.toString()));
+        return res.optJSONObject("commit") == null ? "" : res.optJSONObject("commit").optString("sha", "");
     }
 
     public static JSONObject repo(String token, String full) throws Exception {
@@ -87,6 +89,16 @@ public class GitHub {
 
     public static JSONObject latestRun(String token, String full) throws Exception {
         JSONObject o = new JSONObject(call("GET", API + "/repos/" + full + "/actions/runs?per_page=1", token, null));
+        JSONArray arr = o.optJSONArray("workflow_runs");
+        if (arr == null || arr.length() == 0) return null;
+        return arr.getJSONObject(0);
+    }
+
+    /** The workflow run for one commit, so we never follow somebody else's run. */
+    public static JSONObject runForSha(String token, String full, String sha) throws Exception {
+        if (sha == null || sha.isEmpty()) return null;
+        JSONObject o = new JSONObject(call("GET",
+                API + "/repos/" + full + "/actions/runs?head_sha=" + sha + "&per_page=1", token, null));
         JSONArray arr = o.optJSONArray("workflow_runs");
         if (arr == null || arr.length() == 0) return null;
         return arr.getJSONObject(0);
