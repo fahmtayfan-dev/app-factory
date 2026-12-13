@@ -35,7 +35,7 @@ import java.util.zip.ZipInputStream;
 public class MainActivity extends Activity {
     static final int BG = 0xFF0B0B0B, CARD = 0xFF17171A, CARD2 = 0xFF232327;
     static final int YEL = 0xFFFFC400, TXT = 0xFFFFFFFF, MUT = 0xFF9E9E9E, RED = 0xFFFF5252, GREEN = 0xFF00C853;
-    static final String VERSION = "1.1.0 (31)";
+    static final String VERSION = "1.1.1 (32)";
 
     final ExecutorService pool = Executors.newSingleThreadExecutor();
     final Handler handler = new Handler(Looper.getMainLooper());
@@ -709,10 +709,34 @@ public class MainActivity extends Activity {
         }
     }
 
+    String installedVersion() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return pi.versionName + " (" + pi.versionCode + ")";
+        } catch (Exception e) {
+            return VERSION;
+        }
+    }
+
+    String signingLine() {
+        try {
+            android.content.pm.Signature[] sigs = getPackageManager()
+                    .getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES).signatures;
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(sigs[0].toByteArray());
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 6; i++) sb.append(String.format("%02x", d[i]));
+            return "SHA-256 " + sb + "…";
+        } catch (Exception e) {
+            return "غير معروف";
+        }
+    }
+
     void showSettings() {
         clear();
         add(tv("الإعدادات", 24, TXT, true));
-        add(tv("الإصدار " + VERSION, 12, MUT, false));
+        add(tv("الإصدار " + installedVersion(), 12, MUT, false));
+        add(tv("التوقيع: " + signingLine(), 11, MUT, false));
 
         LinearLayout g = card();
         g.addView(tv("مفتاح Gemini", 16, TXT, true));
