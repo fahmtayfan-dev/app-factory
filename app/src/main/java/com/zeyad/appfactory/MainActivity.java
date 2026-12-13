@@ -236,20 +236,42 @@ public class MainActivity extends Activity {
         pool.submit(() -> {
             try {
                 String prompt = buildPrompt(a);
-                String text = Gemini.generate(key, model, prompt, soFar -> ui(() -> {
+                Gemini.Res res = Gemini.generate(key, model, prompt, soFar -> ui(() -> {
                     int n = Math.min(soFar.length(), 1200);
                     log.setText(soFar.substring(0, n) + (soFar.length() > n ? "..." : ""));
                     status.setText("بيستقبل " + soFar.length() + " حرف");
                 }));
-                boolean cut = text.contains("[[CUT]]");
-                text = text.replace("[[CUT]]", "");
-                JSONObject o = parseJson(text);
+                JSONObject o = null;
+                Exception first = null;
+                try {
+                    o = parseJson(res.text);
+                } catch (Exception e) {
+                    first = e;
+                }
+                if (o == null) {
+                    final String head = res.text.substring(0, Math.min(300, res.text.length()));
+                    ui(() -> {
+                        status.setTextColor(YEL);
+                        status.setText("الرد مش JSON واضح، بحاول تاني...");
+                        log.setText(head);
+                    });
+                    Gemini.Res res2 = Gemini.generate(key, model,
+                            prompt + "\n\nIMPORTANT: reply with ONE JSON object only. No markdown, no code fences, no text before or after it.",
+                            soFar -> ui(() -> status.setText("محاولة تانية: " + soFar.length() + " حرف")));
+                    try {
+                        o = parseJson(res2.text);
+                        res = res2;
+                    } catch (Exception e) {
+                        throw new Exception(msg(first) + "\n\nأول 300 حرف من الرد:\n"
+                                + res.text.substring(0, Math.min(300, res.text.length())));
+                    }
+                }
                 a.spec = o.optString("spec", "");
                 JSONArray files = o.optJSONArray("files");
                 if (files == null || files.length() == 0) throw new Exception("الموديل رجّع ملفات فاضية");
                 a.files = Templates.applyTo(files, "android".equals(a.platform)).toString();
                 a.status = "generated";
-                a.error = cut ? "الرد اتقطع (MAX_TOKENS). جرّب فكرة أقصر أو موديل أكبر." : "";
+                a.error = res.cut ? "الرد اتقطع (MAX_TOKENS). جرّب فكرة أقصر." : "";
                 store.save(a);
                 ui(() -> showApp(id));
             } catch (Exception e) {
