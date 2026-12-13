@@ -40,6 +40,7 @@ public class Store {
         public String runUrl = "";
         public String apkPath = "";
         public String repoOverride = "";
+        public String repoName = "";
         public String error = "";
 
         public String statusLabel() {
@@ -71,7 +72,7 @@ public class Store {
             o.put("platform", platform); o.put("style", style); o.put("lang", lang);
             o.put("spec", spec); o.put("files", files); o.put("repo", repo); o.put("repoUrl", repoUrl);
             o.put("buildNo", buildNo); o.put("status", status); o.put("runId", runId);
-            o.put("runNumber", runNumber); o.put("runUrl", runUrl); o.put("apkPath", apkPath); o.put("repoOverride", repoOverride);
+            o.put("runNumber", runNumber); o.put("runUrl", runUrl); o.put("apkPath", apkPath); o.put("repoOverride", repoOverride); o.put("repoName", repoName);
             o.put("error", error);
             return o;
         }
@@ -85,7 +86,7 @@ public class Store {
             a.repo = o.optString("repo"); a.repoUrl = o.optString("repoUrl");
             a.buildNo = o.optInt("buildNo"); a.status = o.optString("status", "draft");
             a.runId = o.optLong("runId"); a.runNumber = o.optInt("runNumber");
-            a.runUrl = o.optString("runUrl"); a.apkPath = o.optString("apkPath"); a.repoOverride = o.optString("repoOverride");
+            a.runUrl = o.optString("runUrl"); a.apkPath = o.optString("apkPath"); a.repoOverride = o.optString("repoOverride"); a.repoName = o.optString("repoName");
             a.error = o.optString("error");
             return a;
         }
